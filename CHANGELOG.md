@@ -7,6 +7,8 @@ All notable changes to this project will be documented in this file.
 ### Added
 
 - **Hide on narrow terminals** (opt-in): With `minMainWidth` set, the sidebar hides when pi's main area would be narrower than that many columns, giving pi the full terminal width, and comes back when the terminal widens again. The default is `0` (never hide), so nothing changes until you set it. `/sidebar-tui min-main 40` hides it below 86 columns with the default sidebar width; `/sidebar-tui min-main <N>` (0-500) sets it live, persisted to `sidebar-tui.json`. Closes #2.
+- **Load-time guard**: each command and shortcut registers on its own. A pi that drops `registerCommand`/`registerShortcut` or rejects one control (a key it reserves, say) now loses that control with one warning, instead of throwing while the package loads and taking every panel with it.
+- **Untested pi notice**: a pi outside the tested release lines (1.2 through 1.8; `VERIFIED_PI_LINES` in `pi-guard.ts`) is named once at session start. The sidebar keeps running either way.
 
 ### Changed
 
