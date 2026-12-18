@@ -8,7 +8,10 @@ export interface WorkspaceData {
   files: WorkspaceFile[];
 }
 
-const CACHE_TTL_MS = 2000;
+// Write tools invalidate this cache immediately (index.ts), so the TTL only gates idle repaints
+// and changes made outside a write tool. At 2 s it ran four git spawns per two seconds forever —
+// ~10% idle CPU on every host — which no render needs: the panel is ambient, not a monitor.
+const CACHE_TTL_MS = 10_000;
 let cache: { data: WorkspaceData; timestamp: number } | null = null;
 
 function run(cmd: string, cwd: string): string {

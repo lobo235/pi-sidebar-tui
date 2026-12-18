@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
@@ -26,9 +26,24 @@ function getAgentDir(): string {
   return process.env["PI_AGENT_DIR"] ?? join(homedir(), ".pi", "agent");
 }
 
+// Parse-once-per-CONTENT cache: every render calls this, and mcp-cache.json is 4.1 MB on this
+// host (~15 ms to parse, ~20 µs to stat). Keyed on (size, mtimeMs): a changed file re-parses, an
+// unchanged one never does. The TTL in getMcpServers stays as a second gate.
+const parsedJson = new Map<string, { size: number; mtimeMs: number; value: unknown }>();
+
 function readJson(path: string): unknown {
+  let st;
   try {
-    return JSON.parse(readFileSync(path, "utf-8"));
+    st = statSync(path);
+  } catch {
+    return null;
+  }
+  const hit = parsedJson.get(path);
+  if (hit && hit.size === st.size && hit.mtimeMs === st.mtimeMs) return hit.value;
+  try {
+    const value = JSON.parse(readFileSync(path, "utf-8"));
+    parsedJson.set(path, { size: st.size, mtimeMs: st.mtimeMs, value });
+    return value;
   } catch {
     return null;
   }
